@@ -104,7 +104,7 @@ UPDATE_PACKAGE "luci-theme-carbon" "577090447/luci-theme-carbon" "main"
 # ====== TurboACC 网络加速中心 ======
 # UPDATE_PACKAGE "luci-app-turboacc" "Arthur97172/luci-app-turboacc" "main"
 UPDATE_PACKAGE "luci-app-zwrt-turboacc" "AA9skillz-BN/luci-app-zwrt-turboacc" "main"
-UPDATE_PACKAGE "maofan" "guangyin53222/luci-theme-maofan" "main" "" "luci-theme-maofan luci-app-maofan maofan-data maofan-stun"
+UPDATE_PACKAGE "maofan" "577090447/luci-theme-maofan" "main" "" "luci-theme-maofan luci-app-maofan maofan-data maofan-stun"
 # tcpdump（带中文翻译）
 UPDATE_PACKAGE "luci-app-tcpdump" "577090447/luci-app-tcpdump" "master"
 sed -i '/LUCI_PKGARCH/a LUCI_PO:=tcpdump' ./package/luci-app-tcpdump/Makefile 2>/dev/null || true
