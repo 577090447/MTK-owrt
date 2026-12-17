@@ -57,7 +57,11 @@ UPDATE_PACKAGE "passwall2" "Openwrt-Passwall/openwrt-passwall2" "main" "pkg"
 UPDATE_PACKAGE "easytier" "EasyTier/luci-app-easytier" "main"
 UPDATE_PACKAGE "qmodem" "FUjr/QModem" "main"
 UPDATE_PACKAGE "viking" "577090447/VIKpackages" "main" "" "axonhub diskmanager gecoosac miniupnpd sing-box luci-app-homeproxy luci-app-timewol luci-app-upnp luci-app-wolplus luci-app-wolultra"
-UPDATE_PACKAGE "luci-app-tailscale" "577090447/luci-app-tailscale" "main" "" ""
+# Tailscale：内核包（预编译 aarch64 二进制）
+UPDATE_PACKAGE "tailscale" "577090447/luci-app-tailscale" "main" "pkg"
+# Tailscale：LuCI 界面
+UPDATE_PACKAGE "luci-app-tailscale" "577090447/luci-app-tailscale" "main" "pkg"
+
 UPDATE_PACKAGE "diskman" "sbwml/luci-app-diskman" "main"
 UPDATE_PACKAGE "mosdns" "sbwml/luci-app-mosdns" "v5" "" "v2dat"
 UPDATE_PACKAGE "openlist2" "sbwml/luci-app-openlist2" "main"
