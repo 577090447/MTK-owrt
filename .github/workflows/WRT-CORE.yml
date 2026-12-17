@@ -133,7 +133,7 @@ jobs:
           echo "WRT_CACHE_KEY=$WRT_CACHE_PREFIX-$WRT_HASH" >> $GITHUB_ENV
           echo "cache_key=$WRT_CACHE_PREFIX-$WRT_HASH" >> "$GITHUB_OUTPUT"
 
-      # ========== 注入 files/ + 本地 package（athena-led 全家桶）+ 清理国内镜像源 ==========
+      # ========== 注入 files/ + 本地 package（athena-led + tailscale）+ 清理国内镜像源 ==========
       - name: Inject Files & Local Packages
         run: |
           mkdir -p "$GITHUB_WORKSPACE/wrt"
@@ -147,8 +147,19 @@ jobs:
             echo "ℹ️ 未检测到 files/，跳过"
           fi
 
-          # 注入本地 package
-          for PKG in athena-led luci-app-athena-led; do
+          # 目标架构判定：仅 aarch64 系内置 tailscale 内核二进制
+          WRT_T="$WRT_TARGET"
+          case "$WRT_T" in
+            aarch64|arm64|filogic|mt798x|mt7981|mt7986|mt7988|rockchip|bcm27xx|sunxi) TS_KERNEL=1 ;;
+            *) TS_KERNEL=0 ;;
+          esac
+          echo "WRT_TARGET=$WRT_T  TS_KERNEL=$TS_KERNEL"
+
+          # 注入本地 package（界面包全架构；内核包仅 aarch64）
+          PKG_LIST="athena-led luci-app-athena-led luci-app-tailscale"
+          [ "$TS_KERNEL" = "1" ] && PKG_LIST="$PKG_LIST tailscale"
+
+          for PKG in $PKG_LIST; do
             if [ -d "$GITHUB_WORKSPACE/package/$PKG" ]; then
               mkdir -p "$GITHUB_WORKSPACE/wrt/package/$PKG"
               rsync -a --delete "$GITHUB_WORKSPACE/package/$PKG/" "$GITHUB_WORKSPACE/wrt/package/$PKG/"
@@ -162,6 +173,29 @@ jobs:
               echo "⚠️ 未检测到 package/$PKG，跳过"
             fi
           done
+
+          # 网页上传会丢执行位，补回来
+          for P in "$GITHUB_WORKSPACE"/wrt/package/tailscale "$GITHUB_WORKSPACE"/wrt/package/luci-app-tailscale; do
+            [ -d "$P" ] || continue
+            find "$P" -type f \( -name tailscaled -o -name "*.init" -o -name "*.sh" \) -exec chmod 0755 {} +
+            echo "✓ 执行位已修正: $(basename "$P")"
+          done
+
+          if [ "$TS_KERNEL" != "1" ]; then
+            echo "⚠️ 非 aarch64 目标，跳过 tailscale 内核包，内核由 LuCI 页面下载"
+          fi
+
+          # 校验内核二进制架构
+          BIN="$GITHUB_WORKSPACE/wrt/package/tailscale/files/tailscaled"
+          if [ -f "$BIN" ]; then
+            echo "--- tailscaled info ---"
+            file "$BIN" || true
+            sha256sum "$BIN" || true
+            if command -v readelf >/dev/null && ! readelf -h "$BIN" 2>/dev/null | grep -qi "AArch64"; then
+              echo "❌ tailscaled 不是 aarch64，与当前目标 $WRT_T 不匹配！"
+              exit 1
+            fi
+          fi
 
           # GitHub Action 移除国内下载源
           PROJECT_MIRRORS_FILE="./scripts/projectsmirrors.json"
