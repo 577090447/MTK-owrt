@@ -59,9 +59,9 @@ UPDATE_PACKAGE "qmodem" "FUjr/QModem" "main"
 UPDATE_PACKAGE "viking" "577090447/VIKpackages" "main" "" "axonhub diskmanager gecoosac miniupnpd sing-box luci-app-homeproxy luci-app-timewol luci-app-upnp luci-app-wolplus luci-app-wolultra"
 
 # Tailscale 内核包（预编译二进制，仅 aarch64）
-UPDATE_PACKAGE "tailscale"          "577090447/luci-app-tailscale" "main" "" "" "tailscale"
+# UPDATE_PACKAGE "tailscale"          "577090447/luci-app-tailscale" "main" "" "" "tailscale"
 # Tailscale LuCI 界面
-UPDATE_PACKAGE "luci-app-tailscale" "577090447/luci-app-tailscale" "main" "" "" "luci-app-tailscale"
+# UPDATE_PACKAGE "luci-app-tailscale" "577090447/luci-app-tailscale" "main" "" "" "luci-app-tailscale"
 
 UPDATE_PACKAGE "diskman" "sbwml/luci-app-diskman" "main"
 UPDATE_PACKAGE "mosdns" "sbwml/luci-app-mosdns" "v5" "" "v2dat"
