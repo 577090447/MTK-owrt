@@ -7,11 +7,8 @@ PKG_NAME:=tailscale
 PKG_VERSION:=1.106.6
 PKG_RELEASE:=1
 
-# 预编译二进制，不下载源码、不编译
-PKG_SOURCE_PROTO:=git
-PKG_SOURCE_URL:=https://github.com/tailscale/tailscale.git
-PKG_SOURCE_VERSION:=v$(PKG_VERSION)
-PKG_FLAGS:=nonshared
+# 预编译二进制：不拉源码、不编译
+PKG_SOURCE:=none
 
 include $(INCLUDE_DIR)/package.mk
 
@@ -23,7 +20,8 @@ define Package/tailscale
 	URL:=https://tailscale.com
 	MAINTAINER:=VIKINGYFY
 	DEPENDS:=@(aarch64||arm64) +kmod-tun +ca-bundle
-	PKGARCH:=aarch64
+	# 不写 PKGARCH：buildroot 自动填目标真实架构
+	# （apk 体系下 arch 必须严格等于 aarch64_cortex-a53，写 aarch64 会装不上）
 endef
 
 define Package/tailscale/description
@@ -51,7 +49,6 @@ define Package/tailscale/install
 endef
 
 # 不自带 init / config：启停、UCI、防火墙全部由 luci-app-tailscale 接管
-# 若系统已装旧版，postinst 只做残留清理，不 enable
 define Package/tailscale/postinst
 #!/bin/sh
 [ -n "$${IPKG_INSTROOT}" ] && exit 0
