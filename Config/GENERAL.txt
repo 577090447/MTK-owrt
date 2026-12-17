@@ -4,7 +4,7 @@ CONFIG_PACKAGE_luci-theme-carbon=n
 # LuCI 应用
 CONFIG_PACKAGE_luci-app-zwrt-turboacc=y
 # 内核加速模块
-CONFIG_PACKAGE_kmod-nft-offload=y
+
 CONFIG_PACKAGE_kmod-tcp-bbr=y
 # ==================== SONiC FullCone NAT ====================
 CONFIG_PACKAGE_fullconenat-sonic=y
@@ -195,6 +195,8 @@ CONFIG_PACKAGE_usbmuxd=y
 CONFIG_PACKAGE_usbutils=y
 CONFIG_PACKAGE_xz-utils=y
 CONFIG_PACKAGE_luci-app-tcpdump=y
+# tailscale 相关保留
 CONFIG_PACKAGE_tailscale=y
 CONFIG_PACKAGE_luci-app-tailscale=y
 CONFIG_PACKAGE_luci-i18n-tailscale-zh-cn=y
+CONFIG_PACKAGE_kmod-tun=y
