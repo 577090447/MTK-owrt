@@ -111,7 +111,7 @@ jobs:
           {
             echo "WRT_INFO=${WRT_SOURCE%%/*}"
             echo "WRT_MARK=${GITHUB_REPOSITORY%%/*}"
-            echo "WRT_DATE=$(TZ=UTC-8 date +"%y.%m.%d-%H.%M.%S")"
+            echo "WRT_DATE=$(TZ=UTC-8 date +"%y.%m.%d-%H.%M+%S")"
             echo "WRT_CACHE_PREFIX=$WRT_CACHE_PREFIX"
             echo "WRT_CACHE_TARGET=$WRT_CACHE_TARGET"
             echo "WRT_SUBTARGET=$WRT_SUBTARGET"
@@ -147,38 +147,45 @@ jobs:
             echo "ℹ️ 未检测到 files/，跳过"
           fi
 
-          # 目标架构判定：仅 aarch64 系内置 tailscale 内核二进制
-          WRT_T="$WRT_TARGET"
-          case "$WRT_T" in
-            aarch64|arm64|filogic|mt798x|mt7981|mt7986|mt7988|rockchip|bcm27xx|sunxi) TS_KERNEL=1 ;;
+          # 本地包目录：兼容 package / packages（仓库里是 packages/）
+          PKG_BASE="$GITHUB_WORKSPACE/package"
+          [ -d "$PKG_BASE" ] || PKG_BASE="$GITHUB_WORKSPACE/packages"
+          echo "📦 PKG_BASE=$PKG_BASE"
+
+          # 架构判定：WRT_TARGET=mediatek 时看 SUBTARGET（filogic/mt798x 才是 aarch64）
+          WRT_T="$WRT_TARGET"; WRT_ST="$WRT_SUBTARGET"
+          case "$WRT_T-$WRT_ST" in
+            aarch64-*|arm64-*|rockchip-*|bcm27xx-*|sunxi-*|armsr-armv8) TS_KERNEL=1 ;;
+            mediatek-filogic*|mediatek-mt798*|ramips-mt798*) TS_KERNEL=1 ;;
             *) TS_KERNEL=0 ;;
           esac
-          echo "WRT_TARGET=$WRT_T  TS_KERNEL=$TS_KERNEL"
+          echo "WRT_TARGET=$WRT_T SUBTARGET=$WRT_ST TS_KERNEL=$TS_KERNEL"
 
-          # 注入本地 package（界面包全架构；内核包仅 aarch64）
+          # 界面包全架构注入；内核包仅 aarch64 注入
           PKG_LIST="athena-led luci-app-athena-led luci-app-tailscale"
           [ "$TS_KERNEL" = "1" ] && PKG_LIST="$PKG_LIST tailscale"
 
           for PKG in $PKG_LIST; do
-            if [ -d "$GITHUB_WORKSPACE/package/$PKG" ]; then
+            if [ -d "$PKG_BASE/$PKG" ]; then
               mkdir -p "$GITHUB_WORKSPACE/wrt/package/$PKG"
-              rsync -a --delete "$GITHUB_WORKSPACE/package/$PKG/" "$GITHUB_WORKSPACE/wrt/package/$PKG/"
+              rsync -a --delete "$PKG_BASE/$PKG/" "$GITHUB_WORKSPACE/wrt/package/$PKG/"
               echo "✅ 本地包注入: $PKG"
               if [ ! -f "$GITHUB_WORKSPACE/wrt/package/$PKG/Makefile" ]; then
                 echo "❌ ERROR: $PKG 缺 Makefile，源码不完整！"
-                ls -la "$GITHUB_WORKSPACE/wrt/package/$PKG"
+                ls -la "$PKG_BASE/$PKG"
                 exit 1
               fi
             else
-              echo "⚠️ 未检测到 package/$PKG，跳过"
+              echo "⚠️ 未检测到 $PKG（$PKG_BASE/$PKG），跳过"
             fi
           done
 
           # 网页上传会丢执行位，补回来
-          for P in "$GITHUB_WORKSPACE"/wrt/package/tailscale "$GITHUB_WORKSPACE"/wrt/package/luci-app-tailscale; do
-            [ -d "$P" ] || continue
-            find "$P" -type f \( -name tailscaled -o -name "*.init" -o -name "*.sh" \) -exec chmod 0755 {} +
-            echo "✓ 执行位已修正: $(basename "$P")"
+          for P in tailscale luci-app-tailscale; do
+            D="$GITHUB_WORKSPACE/wrt/package/$P"
+            [ -d "$D" ] || continue
+            find "$D" -type f \( -name tailscaled -o -name "*.init" -o -name "*.sh" \) -exec chmod 0755 {} +
+            echo "✓ 执行位已修正: $P"
           done
 
           if [ "$TS_KERNEL" != "1" ]; then
@@ -192,10 +199,14 @@ jobs:
             file "$BIN" || true
             sha256sum "$BIN" || true
             if command -v readelf >/dev/null && ! readelf -h "$BIN" 2>/dev/null | grep -qi "AArch64"; then
-              echo "❌ tailscaled 不是 aarch64，与当前目标 $WRT_T 不匹配！"
+              echo "❌ tailscaled 不是 aarch64，与当前目标 $WRT_T/$WRT_ST 不匹配！"
               exit 1
             fi
           fi
+
+          # 清掉 feeds 里同名上游 tailscale 包，避免 menuconfig 出现两个
+          rm -rf ./wrt/feeds/packages/net/tailscale
+          echo "✓ 已清理 feeds 上游同名 tailscale 包（若存在）"
 
           # GitHub Action 移除国内下载源
           PROJECT_MIRRORS_FILE="./scripts/projectsmirrors.json"
@@ -272,6 +283,15 @@ jobs:
           else
             cat $GITHUB_WORKSPACE/Config/$WRT_CONFIG.txt $GITHUB_WORKSPACE/Config/GENERAL.txt >> .config
           fi
+
+          # tailscale：内核包仅 aarch64 勾选，界面包全架构
+          case "$WRT_TARGET-$WRT_SUBTARGET" in
+            aarch64-*|arm64-*|rockchip-*|bcm27xx-*|sunxi-*|armsr-armv8) echo "CONFIG_PACKAGE_tailscale=y" >> .config ;;
+            mediatek-filogic*|mediatek-mt798*|ramips-mt798*) echo "CONFIG_PACKAGE_tailscale=y" >> .config ;;
+            *) echo "# CONFIG_PACKAGE_tailscale is not set" >> .config ;;
+          esac
+          echo "CONFIG_PACKAGE_luci-app-tailscale=y" >> .config
+          echo "CONFIG_PACKAGE_luci-i18n-tailscale-zh-cn=y" >> .config
 
           $GITHUB_WORKSPACE/Scripts/Settings.sh
           $GITHUB_WORKSPACE/.github/scripts/prepare-build-host.sh
@@ -413,9 +433,8 @@ jobs:
           CURRENT_CACHE_KEYS=$(gh cache list --repo "$GH_REPO" --key "$WRT_CACHE_KEY" --ref "$GITHUB_REF" --limit 100 --json key --jq '.[].key')
           CURRENT_CACHE_FOUND=0
           while IFS= read -r CACHE_KEY; do
-            if [ "$CACHE_KEY" = "$WRT_CACHE_KEY" ]; then
+            if [ "$CURRENT_CACHE_FOUND" -ne 1 ] && [ "$CACHE_KEY" = "$WRT_CACHE_KEY" ]; then
               CURRENT_CACHE_FOUND=1
-              break
             fi
           done <<< "$CURRENT_CACHE_KEYS"
 
