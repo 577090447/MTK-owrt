@@ -3,11 +3,11 @@ CONFIG_PACKAGE_luci-theme-bootstrap=y
 CONFIG_PACKAGE_luci-theme-carbon=n
 
 CONFIG_PACKAGE_luci-app-zwrt-turboacc=y
-CONFIG_PACKAGE_kmod-nft-offload=y
-CONFIG_PACKAGE_kmod-nft-fullcone=y
+CONFIG_PACKAGE_kmod-nft-offload=n
+CONFIG_PACKAGE_kmod-nft-fullcone=n
 CONFIG_PACKAGE_kmod-tcp-bbr=y
 # ==================== SONiC FullCone NAT ====================
-CONFIG_PACKAGE_fullconenat-sonic=n
+CONFIG_PACKAGE_fullconenat-sonic=y
 
 # =======luci-theme-maofan =========
 CONFIG_PACKAGE_maofan-data=y
